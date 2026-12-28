@@ -321,3 +321,99 @@
 </script>
 </body>
 </html>
+<div id="withdrawStatus" style="margin-top:10px;font-size:14px;line-height:1.5;"></div>
+
+<script>
+(function () {
+  const MIN_WITHDRAW = 50;
+
+  function setStatus(text, color = "#e5e7eb") {
+    const el = document.getElementById("withdrawStatus");
+    if (!el) return;
+    el.style.color = color;
+    el.textContent = text;
+  }
+
+  function handleWithdrawClick(e) {
+    if (e) e.preventDefault();
+
+    const methodEl = document.getElementById("withdrawMethod") || document.querySelector("select");
+    const accountEl = document.getElementById("withdrawAccount") || document.querySelector('input[type="tel"], input[type="text"]');
+    const amountEl = document.getElementById("withdrawAmount") || document.querySelector('input[type="number"]');
+    const btn = document.getElementById("withdrawBtn") || (e && e.currentTarget);
+
+    const method = methodEl ? methodEl.value.trim() : "";
+    const account = accountEl ? accountEl.value.trim() : "";
+    const amount = Number(amountEl ? amountEl.value : 0);
+
+    // সাথে সাথে ভ্যালিডেশন জবাব
+    if (!method) {
+      setStatus("আগে পেমেন্ট মাধ্যম (বিকাশ/নগদ/রকেট) নির্বাচন করুন।", "#fbbf24");
+      return;
+    }
+    if (!/^01\d{9}$/.test(account)) {
+      setStatus("সঠিক ১১ ডিজিটের মোবাইল নম্বর দিন (যেমন: 01XXXXXXXXX)।", "#fbbf24");
+      return;
+    }
+    if (!amount || amount < MIN_WITHDRAW) {
+      setStatus(`সর্বনিম্ন উত্তোলন ${MIN_WITHDRAW} টাকা।`, "#fbbf24");
+      return;
+    }
+
+    // সাথে সাথে প্রসেসিং জবাব
+    setStatus("আপনার উত্তোলনের অনুরোধ পাঠানো হচ্ছে, অনুগ্রহ করে অপেক্ষা করুন...", "#93c5fd");
+    if (btn) btn.disabled = true;
+
+    const tg = window.Telegram && window.Telegram.WebApp;
+    const tgUser = tg && tg.initDataUnsafe ? tg.initDataUnsafe.user : null;
+
+    const payload = {
+      user_id: tgUser ? String(tgUser.id) : "guest",
+      username: tgUser ? (tgUser.username || tgUser.first_name || "Telegram User") : "Guest",
+      method,
+      account_number: account,
+      amount,
+      status: "pending"
+    };
+
+    const client = window.supabaseClient || window.supabase;
+    if (!client || typeof client.from !== "function") {
+      setStatus("সার্ভার সংযোগ পাওয়া যায়নি। পেজ রিফ্রেশ করে আবার চেষ্টা করুন।", "#f87171");
+      if (btn) btn.disabled = false;
+      return;
+    }
+
+    client
+      .from("withdrawals")
+      .insert([payload])
+      .then(({ error }) => {
+        if (error) {
+          setStatus(`উত্তোলন পাঠানো যায়নি: ${error.message}`, "#f87171");
+        } else {
+          setStatus(
+            `উত্তোলনের অনুরোধ গ্রহণ করা হয়েছে (${method} - ${amount} ৳)। স্ট্যাটাস: Pending।`,
+            "#34d399"
+          );
+          if (amountEl) amountEl.value = "";
+        }
+      })
+      .catch(() => {
+        setStatus("নেটওয়ার্ক সমস্যা হয়েছে। কিছুক্ষণ পর আবার চেষ্টা করুন।", "#f87171");
+      })
+      .finally(() => {
+        if (btn) btn.disabled = false;
+      });
+  }
+
+  document.addEventListener("DOMContentLoaded", function () {
+    const btn = document.getElementById("withdrawBtn");
+    if (btn) {
+      btn.addEventListener("click", handleWithdrawClick);
+    }
+    const form = document.getElementById("withdrawForm");
+    if (form) {
+      form.addEventListener("submit", handleWithdrawClick);
+    }
+  });
+})();
+</script>
