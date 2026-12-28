@@ -297,133 +297,27 @@
         amount: amount,
         status: 'pending'
       }]);
-
     if (error) {
       msg.style.color = '#ff7675';
       msg.innerText = 'সমস্যা হয়েছে: ' + error.message;
     } else {
       msg.style.color = '#55efc4';
-      msg.innerText = 'সফল হয়েছে! আপনার উত্তোলনের অনুরোধ (pending) জমা হয়েছে।';
-      document.getElementById('withdraw-number').value = '';
-      document.getElementById('withdraw-amount').value = '';
+      msg.innerText = 'সফল হয়েছে! আপনার উত্তোলনের অনুরোধ জমা হয়েছে।';
+      const numEl = document.getElementById('withdraw-number');
+      const amtEl = document.getElementById('withdraw-amount');
+      if (numEl) numEl.value = '';
+      if (amtEl) amtEl.value = '';
     }
-  }
-</script>const MIN_WITHDRAW = 1000;
-const REQUEST_TIMEOUT_MS = 10000; // ১০ সেকেন্ডের মধ্যে উত্তর না এলে আটকাবে না
-
-function getClient() {
-  return window.supabaseClient || window.sb || window.supabase || null;
-}
-
-function getField(ids) {
-  for (const id of ids) {
-    const el = document.getElementById(id);
-    if (el) return el;
-  }
-  return null;
-}
-
-function setWithdrawStatus(message, isError = false) {
-  const statusEl = getField(["withdraw-status", "withdrawStatus", "status-msg", "status"]);
-  if (statusEl) {
-    statusEl.textContent = message;
-    statusEl.style.color = isError ? "#ff6b6b" : "#38d9a9";
-  }
-}
-
-async function withTimeout(promise, ms) {
-  let timer;
-  const timeoutPromise = new Promise((_, reject) => {
-    timer = setTimeout(() => {
-      reject(new Error("নেটওয়ার্ক বা সার্ভারে সময় লাগছে (Timeout)। আবার চেষ্টা করুন।"));
-    }, ms);
-  });
-
-  try {
-    return await Promise.race([promise, timeoutPromise]);
-  } finally {
-    clearTimeout(timer);
-  }
-}
-
-async function handleWithdrawSubmit(event) {
-  if (event) event.preventDefault();
-
-  const submitBtn = getField(["withdraw-btn", "withdrawBtn", "submit-withdraw"]);
-  const methodEl = getField(["method", "withdraw-method", "payment-method"]);
-  const accountEl = getField(["account-number", "accountNumber", "account", "number"]);
-  const amountEl = getField(["amount", "withdraw-amount"]);
-
-  const method = methodEl ? String(methodEl.value || "").trim() : "Nagad";
-  const accountNumber = accountEl ? String(accountEl.value || "").trim() : "";
-  const amount = Number(amountEl ? amountEl.value : 0);
-
-  const tgUser = window.Telegram?.WebApp?.initDataUnsafe?.user;
-  const userId = String(tgUser?.id || "guest");
-
-  if (!accountNumber || accountNumber.length < 6) {
-    setWithdrawStatus("সঠিক অ্যাকাউন্ট নম্বর দিন।", true);
-    return;
-  }
-
-  if (!Number.isFinite(amount) || amount < MIN_WITHDRAW) {
-    setWithdrawStatus("সর্বনিম্ন উত্তোলন ১০০০ ৳।", true);
-    return;
-  }
-
-  const client = getClient();
-  if (!client || typeof client.from !== "function") {
-    setWithdrawStatus("Supabase কানেকশন পাওয়া যায়নি। পেজ রিলোড দিন।", true);
-    return;
-  }
-
-  if (submitBtn) {
-    submitBtn.disabled = true;
-    submitBtn.dataset.oldText = submitBtn.textContent;
-    submitBtn.textContent = "অপেক্ষা করুন...";
-  }
-  setWithdrawStatus("অনুরোধ পাঠানো হচ্ছে...", false);
-
-  try {
-    const insertPromise = client
-      .from("withdrawals")
-      .insert([
-        {
-          user_id: userId,
-          method,
-          account_number: accountNumber,
-          amount,
-          status: "pending"
-        }
-      ]);
-
-    const { error } = await withTimeout(insertPromise, REQUEST_TIMEOUT_MS);
-
-    if (error) {
-      throw new Error(error.message || "ডাটাবেসে সেভ করা যায়নি।");
-    }
-
-    setWithdrawStatus("✅ আপনার উত্তোলনের অনুরোধ জমা হয়েছে (Pending)।", false);
-    if (amountEl) amountEl.value = "";
   } catch (err) {
-    const msg = err?.message || "অজানা সমস্যা হয়েছে।";
-    setWithdrawStatus(`❌ পাঠানো যায়নি: ${msg}`, true);
+    msg.style.color = '#ff7675';
+    msg.innerText = 'অনুরোধ পাঠানো যায়নি: ' + (err?.message || 'অজানা সমস্যা');
   } finally {
-    if (submitBtn) {
-      submitBtn.disabled = false;
-      submitBtn.textContent = submitBtn.dataset.oldText || "উত্তোলনের অনুরোধ পাঠান";
+    if (btn) {
+      btn.disabled = false;
+      btn.innerText = oldText || 'উত্তোলনের অনুরোধ পাঠান';
     }
   }
 }
-
-// ফর্ম বা বাটন দুটোর সাথেই নিরাপদে যুক্ত করা
-document.addEventListener("DOMContentLoaded", () => {
-  const form = getField(["withdraw-form", "withdrawForm"]);
-  const btn = getField(["withdraw-btn", "withdrawBtn", "submit-withdraw"]);
-
-  if (form) {
-    form.addEventListener("submit", handleWithdrawSubmit);
-  } else if (btn) {
-    btn.addEventListener("click", handleWithdrawSubmit);
-  }
-});
+</script>
+</body>
+</html>
