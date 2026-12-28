@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Edris Earning - Telegram Mini App</title>
+    
+    <!-- Telegram Web App SDK -->
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    
+    <!-- আপনার Monetag SDK কোড -->
+    <script src='//libtl.com/sdk.js' data-zone='12582585' data-sdk='show_12582585'></script>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        }
+        body {
+            background-color: #0f172a;
+            color: #f8fafc;
+            padding: 16px;
+            min-height: 100vh;
+        }
+        .header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+        .logo {
+            width: 48px;
+            height: 48px;
+            background: linear-gradient(135deg, #06b6d4, #10b981);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+        }
+        .title h1 {
+            font-size: 20px;
+            font-weight: 700;
+        }
+        .title p {
+            font-size: 13px;
+            color: #94a3b8;
+        }
+        .card {
+            background-color: #1e293b;
+            border: 1px solid #334155;
+            border-radius: 16px;
+            padding: 20px;
+            margin-bottom: 16px;
+        }
+        .balance-label {
+            font-size: 14px;
+            color: #94a3b8;
+            margin-bottom: 6px;
+        }
+        .balance-amount {
+            font-size: 36px;
+            font-weight: 700;
+            margin-bottom: 6px;
+        }
+        .status-text {
+            font-size: 12px;
+            color: #94a3b8;
+            margin-bottom: 20px;
+        }
+        .btn {
+            width: 100%;
+            padding: 14px;
+            border: none;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            margin-bottom: 10px;
+            transition: opacity 0.2s;
+        }
+        .btn:active {
+            opacity: 0.8;
+        }
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        .btn-primary {
+            background-color: #10b981;
+            color: #ffffff;
+        }
+        .btn-secondary {
+            background-color: #334155;
+            color: #f8fafc;
+            margin-bottom: 0;
+        }
+        .section-title {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 14px;
+        }
+        .info-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 0;
+            border-bottom: 1px solid #334155;
+            font-size: 14px;
+        }
+        .info-row:last-child {
+            border-bottom: none;
+            padding-bottom: 0;
+        }
+        .badge {
+            background-color: rgba(16, 185, 129, 0.15);
+            color: #34d399;
+            padding: 4px 12px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+        #toast {
+            margin-top: 12px;
+            font-size: 13px;
+            text-align: center;
+            min-height: 18px;
+            color: #34d399;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <div class="logo">💎</div>
+        <div class="title">
+            <h1>Edris Earning</h1>
+            <p>Telegram Mini App</p>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="balance-label">আপনার ব্যালেন্স</div>
+        <div class="balance-amount"><span id="balance">0.00</span> ৳</div>
+        <div class="status-text">বিজ্ঞাপন দেখে আপনার পয়েন্ট বা ব্যালেন্স বাড়ান।</div>
+        
+        <button id="watchAdBtn" class="btn btn-primary" onclick="watchAd()">▶ বিজ্ঞাপন দেখুন</button>
+        <button class="btn btn-secondary" onclick="refreshBalance()">ব্যালেন্স রিফ্রেশ</button>
+        
+        <div id="toast"></div>
+    </div>
+
+    <div class="card">
+        <div class="section-title">আপনার অ্যাকাউন্ট</div>
+        <div class="info-row">
+            <span style="color: #94a3b8;">Telegram নাম</span>
+            <strong id="tgName">Guest</strong>
+        </div>
+        <div class="info-row">
+            <span style="color: #94a3b8;">অবস্থা</span>
+            <span class="badge">অ্যাক্টিভ (Monetag)</span>
+        </div>
+    </div>
+
+    <script>
+        // Telegram Mini App Init
+        const tg = window.Telegram.WebApp;
+        tg.ready();
+        tg.expand();
+
+        // User name set
+        if (tg.initDataUnsafe && tg.initDataUnsafe.user) {
+            const user = tg.initDataUnsafe.user;
+            document.getElementById('tgName').textContent = user.first_name + (user.last_name ? ' ' + user.last_name : '');
+        }
+
+        // Balance load from localStorage
+        let balance = parseFloat(localStorage.getItem('edris_balance')) || 0;
+        const rewardPerAd = 0.50; // প্রতি বিজ্ঞাপনে কত টাকা/পয়েন্ট যোগ হবে
+
+        function updateUI() {
+            document.getElementById('balance').textContent = balance.toFixed(2);
+        }
+
+        function showToast(msg, color = '#34d399') {
+            const toast = document.getElementById('toast');
+            toast.style.color = color;
+            toast.textContent = msg;
+            setTimeout(() => { toast.textContent = ''; }, 4000);
+        }
+
+        function refreshBalance() {
+            balance = parseFloat(localStorage.getItem('edris_balance')) || 0;
+            updateUI();
+            showToast('ব্যালেন্স আপডেট করা হয়েছে!');
+        }
+
+        // Monetag Rewarded Interstitial Function
+        function watchAd() {
+            const btn = document.getElementById('watchAdBtn');
+            btn.disabled = true;
+            btn.textContent = 'বিজ্ঞাপন লোড হচ্ছে...';
+
+            if (typeof show_12582585 === 'function') {
+                show_12582585().then(() => {
+                    // বিজ্ঞাপন সফলভাবে দেখা শেষ হলে ব্যালেন্স যোগ হবে
+                    balance += rewardPerAd;
+                    localStorage.setItem('edris_balance', balance.toString());
+                    updateUI();
+                    showToast(`অভিনন্দন! আপনি ${rewardPerAd.toFixed(2)} ৳ পেয়েছেন।`);
+                }).catch((e) => {
+                    console.error(e);
+                    showToast('বিজ্ঞাপন লোড হয়নি বা আপনি বন্ধ করে দিয়েছেন।', '#f87171');
+                }).finally(() => {
+                    btn.disabled = false;
+                    btn.textContent = '▶ বিজ্ঞাপন দেখুন';
+                });
+            } else {
+                showToast('Monetag SDK লোড হয়নি। একটু পর আবার চেষ্টা করুন।', '#f87171');
+                btn.disabled = false;
+                btn.textContent = '▶ বিজ্ঞাপন দেখুন';
+            }
+        }
+
+        updateUI();
+    </script>
+</body>
+</html>
+<!-- টাকা উত্তোলন ফর্ম (HTML) -->
+<div class="card">
+  <h3>💸 টাকা উত্তোলন</h3>
+  <p style="font-size: 13px; opacity: 0.8;">সর্বনিম্ন উত্তোলন: ৫০ ৳</p>
+
+  <select id="withdraw-method" style="width:100%; padding:10px; margin-bottom:10px; border-radius:8px;">
+    <option value="">পেমেন্ট মাধ্যম নির্বাচন করুন</option>
+    <option value="bKash">বিকাশ (bKash)</option>
+    <option value="Nagad">নগদ (Nagad)</option>
+    <option value="Rocket">রকেট (Rocket)</option>
+  </select>
+
+  <input type="tel" id="withdraw-number" placeholder="01XXXXXXXXX (বিকাশ/নগদ/রকেট নম্বর)" 
+         style="width:100%; padding:10px; margin-bottom:10px; border-radius:8px; box-sizing:border-box;">
+
+  <input type="number" id="withdraw-amount" placeholder="টাকার পরিমাণ (যেমন: 50)" 
+         style="width:100%; padding:10px; margin-bottom:10px; border-radius:8px; box-sizing:border-box;">
+
+  <button onclick="submitWithdrawal()" style="width:100%; padding:12px; background:#00b894; color:#fff; border:none; border-radius:8px; font-weight:bold;">
+    উত্তোলনের অনুরোধ পাঠান
+  </button>
+  <p id="withdraw-msg" style="margin-top:8px; font-size:13px;"></p>
+</div>
+
+<!-- JavaScript কোড -->
+<script>
+  async function submitWithdrawal() {
+    const method = document.getElementById('withdraw-method').value;
+    const account_number = document.getElementById('withdraw-number').value.trim();
+    const amount = parseFloat(document.getElementById('withdraw-amount').value);
+    const msg = document.getElementById('withdraw-msg');
+
+    // সাধারণ যাচাই
+    if (!method) {
+      msg.style.color = '#ff7675';
+      msg.innerText = 'দয়া করে পেমেন্ট মাধ্যম (বিকাশ/নগদ/রকেট) নির্বাচন করুন।';
+      return;
+    }
+    if (!/^01[3-9]\d{8}$/.test(account_number)) {
+      msg.style.color = '#ff7675';
+      msg.innerText = 'সঠিক ১১ ডিজিটের মোবাইল নম্বর দিন (যেমন: 017XXXXXXXX)।';
+      return;
+    }
+    if (isNaN(amount) || amount < 50) {
+      msg.style.color = '#ff7675';
+      msg.innerText = 'সর্বনিম্ন ৫০ ৳ উত্তোলন করা যাবে।';
+      return;
+    }
+
+    // টেলিগ্রাম ইউজার তথ্য নেওয়া
+    const tgUser = window.Telegram?.WebApp?.initDataUnsafe?.user;
+    const user_id = tgUser ? tgUser.id : 0;
+    const username = tgUser ? (tgUser.username || tgUser.first_name) : 'Unknown';
+
+    msg.style.color = '#ffeaa7';
+    msg.innerText = 'অনুরোধ পাঠানো হচ্ছে...';
+
+    // Supabase-এর withdrawals টেবিলে ডাটা সেভ করা
+    // (আপনার ফাইলে Supabase ক্লায়েন্টের নাম 'supabase' বা 'db' যা আছে সেটি ব্যবহার করবেন)
+    const { data, error } = await supabaseClient
+      .from('withdrawals')
+      .insert([{
+        user_id: user_id,
+        username: username,
+        method: method,
+        account_number: account_number,
+        amount: amount,
+        status: 'pending'
+      }]);
+
+    if (error) {
+      msg.style.color = '#ff7675';
+      msg.innerText = 'সমস্যা হয়েছে: ' + error.message;
+    } else {
+      msg.style.color = '#55efc4';
+      msg.innerText = 'সফল হয়েছে! আপনার উত্তোলনের অনুরোধ (pending) জমা হয়েছে।';
+      document.getElementById('withdraw-number').value = '';
+      document.getElementById('withdraw-amount').value = '';
+    }
+  }
+</script>
