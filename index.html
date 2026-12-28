@@ -417,3 +417,17 @@
   });
 })();
 </script>
+<div id="withdrawBox">
+  <select id="withdrawMethod">
+    <option value="">পেমেন্ট মাধ্যম নির্বাচন করুন</option>
+    <option value="bkash">বিকাশ</option>
+    <option value="nagad">নগদ</option>
+    <option value="rocket">রকেট</option>
+  </select>
+
+  <input id="withdrawAccount" type="tel" maxlength="11" placeholder="01XXXXXXXXX" />
+  <input id="withdrawAmount" type="number" min="50" placeholder="টাকার পরিমাণ (সর্বনিম্ন 50)" />
+
+  <button id="withdrawBtn" type="button">উত্তোলনের অনুরোধ পাঠান</button>
+  <p id="withdrawStatus" aria-live="polite"></p>
+</div>
