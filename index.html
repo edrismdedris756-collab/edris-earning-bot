@@ -3,13 +3,16 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Edris Earning - Telegram Mini App</title>
-    
+    <title>Edris Earning - টাস্ক ও উত্তোলন</title>
+
     <!-- Telegram Web App SDK -->
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
-    
-    <!-- আপনার Monetag SDK কোড -->
-    <script src='//libtl.com/sdk.js' data-zone='12582585' data-sdk='show_12582585'></script>
+
+    <!-- Supabase JS SDK -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+    <!-- Monetag SDK -->
+    <script src="//libtl.com/sdk.js" data-zone="12582585" data-sdk="show_12582585"></script>
 
     <style>
         * {
@@ -28,7 +31,7 @@
             display: flex;
             align-items: center;
             gap: 12px;
-            margin-bottom: 20px;
+            margin-bottom: 16px;
         }
         .logo {
             width: 48px;
@@ -52,40 +55,46 @@
             background-color: #1e293b;
             border: 1px solid #334155;
             border-radius: 16px;
-            padding: 20px;
-            margin-bottom: 16px;
+            padding: 18px;
+            margin-bottom: 14px;
         }
         .balance-label {
-            font-size: 14px;
+            font-size: 13px;
             color: #94a3b8;
-            margin-bottom: 6px;
+            margin-bottom: 4px;
         }
         .balance-amount {
-            font-size: 36px;
+            font-size: 34px;
             font-weight: 700;
             margin-bottom: 6px;
+            color: #34d399;
         }
-        .status-text {
+        .meta-row {
+            display: flex;
+            justify-content: space-between;
             font-size: 12px;
             color: #94a3b8;
-            margin-bottom: 20px;
+            margin-bottom: 14px;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .section-title {
+            font-size: 16px;
+            font-weight: 700;
+            margin-bottom: 10px;
         }
         .btn {
             width: 100%;
-            padding: 14px;
+            padding: 13px;
             border: none;
             border-radius: 12px;
-            font-size: 16px;
+            font-size: 15px;
             font-weight: 600;
             cursor: pointer;
             margin-bottom: 10px;
-            transition: opacity 0.2s;
-        }
-        .btn:active {
-            opacity: 0.8;
         }
         .btn:disabled {
-            opacity: 0.5;
+            opacity: 0.55;
             cursor: not-allowed;
         }
         .btn-primary {
@@ -97,37 +106,89 @@
             color: #f8fafc;
             margin-bottom: 0;
         }
-        .section-title {
-            font-size: 16px;
-            font-weight: 600;
-            margin-bottom: 14px;
-        }
-        .info-row {
+        .task-item {
             display: flex;
             justify-content: space-between;
             align-items: center;
-            padding: 10px 0;
-            border-bottom: 1px solid #334155;
+            padding: 12px;
+            border-radius: 12px;
+            background-color: #0f172a;
+            border: 1px solid #334155;
+            margin-bottom: 10px;
+            gap: 10px;
+        }
+        .task-item:last-child {
+            margin-bottom: 0;
+        }
+        .task-title {
+            font-size: 14px;
+            font-weight: 600;
+        }
+        .task-sub {
+            font-size: 12px;
+            color: #94a3b8;
+            margin-top: 2px;
+        }
+        .task-btn {
+            padding: 8px 12px;
+            border-radius: 10px;
+            border: none;
+            background: #0ea5e9;
+            color: #fff;
+            font-weight: 600;
+            font-size: 12px;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+        .task-btn:disabled {
+            background: #475569;
+            cursor: not-allowed;
+        }
+        .form-control {
+            width: 100%;
+            padding: 12px;
+            margin-bottom: 10px;
+            border-radius: 10px;
+            border: 1px solid #334155;
+            background-color: #0f172a;
+            color: #f8fafc;
             font-size: 14px;
         }
-        .info-row:last-child {
-            border-bottom: none;
-            padding-bottom: 0;
+        .note-box {
+            font-size: 12px;
+            color: #cbd5e1;
+            background: rgba(15, 23, 42, 0.7);
+            border-left: 3px solid #f59e0b;
+            padding: 10px 12px;
+            border-radius: 8px;
+            margin-bottom: 12px;
+            line-height: 1.5;
+        }
+        .msg {
+            margin-top: 8px;
+            font-size: 13px;
+            text-align: center;
+            min-height: 18px;
+            line-height: 1.4;
+        }
+        .history-item {
+            font-size: 12px;
+            padding: 10px;
+            border-radius: 10px;
+            background: #0f172a;
+            border: 1px solid #334155;
+            margin-bottom: 8px;
+            display: flex;
+            justify-content: space-between;
+            gap: 8px;
         }
         .badge {
             background-color: rgba(16, 185, 129, 0.15);
             color: #34d399;
-            padding: 4px 12px;
+            padding: 3px 10px;
             border-radius: 999px;
             font-size: 12px;
             font-weight: 600;
-        }
-        #toast {
-            margin-top: 12px;
-            font-size: 13px;
-            text-align: center;
-            min-height: 18px;
-            color: #34d399;
         }
     </style>
 </head>
@@ -137,297 +198,334 @@
         <div class="logo">💎</div>
         <div class="title">
             <h1>Edris Earning</h1>
-            <p>Telegram Mini App</p>
+            <p>বিজ্ঞাপন, টাস্ক ও দ্রুত উত্তোলন</p>
         </div>
     </div>
 
+    <!-- ব্যালেন্স কার্ড -->
     <div class="card">
-        <div class="balance-label">আপনার ব্যালেন্স</div>
+        <div class="balance-label">বর্তমান ব্যালেন্স</div>
         <div class="balance-amount"><span id="balance">0.00</span> ৳</div>
-        <div class="status-text">বিজ্ঞাপন দেখে আপনার পয়েন্ট বা ব্যালেন্স বাড়ান।</div>
-        
-        <button id="watchAdBtn" class="btn btn-primary" onclick="watchAd()">▶ বিজ্ঞাপন দেখুন</button>
-        <button class="btn btn-secondary" onclick="refreshBalance()">ব্যালেন্স রিফ্রেশ</button>
-        
-        <div id="toast"></div>
+        <div class="meta-row">
+            <span>আজকের বিজ্ঞাপন: <strong id="adCount">0</strong>/20</span>
+            <span>কুলডাউন: <strong id="cooldownText">প্রস্তুত</strong></span>
+        </div>
+
+        <button id="watchAdBtn" class="btn btn-primary" onclick="watchAd()">▶ বিজ্ঞাপন দেখুন (+0.50 ৳)</button>
+        <button class="btn btn-secondary" onclick="refreshAll()">ব্যালেন্স ও হিস্ট্রি রিফ্রেশ</button>
+        <div id="toast" class="msg"></div>
     </div>
 
+    <!-- টাস্ক সেকশন -->
     <div class="card">
-        <div class="section-title">আপনার অ্যাকাউন্ট</div>
-        <div class="info-row">
-            <span style="color: #94a3b8;">Telegram নাম</span>
-            <strong id="tgName">Guest</strong>
+        <div class="section-title">📋 আজকের টাস্ক</div>
+
+        <div class="task-item">
+            <div>
+                <div class="task-title">দৈনিক চেক-ইন বোনাস</div>
+                <div class="task-sub">২৪ ঘণ্টায় একবার • পুরস্কার: 1.00 ৳</div>
+            </div>
+            <button id="checkinBtn" class="task-btn" onclick="claimCheckin()">নিন</button>
         </div>
-        <div class="info-row">
-            <span style="color: #94a3b8;">অবস্থা</span>
-            <span class="badge">অ্যাক্টিভ (Monetag)</span>
+
+        <div class="task-item">
+            <div>
+                <div class="task-title">৫টি বিজ্ঞাপন সম্পন্ন টাস্ক</div>
+                <div class="task-sub">অগ্রগতি: <span id="milestoneProgress">0</span>/5 • বোনাস: 2.00 ৳</div>
+            </div>
+            <button id="milestoneBtn" class="task-btn" onclick="claimMilestone()" disabled>দাবি করুন</button>
+        </div>
+    </div>
+
+    <!-- দ্রুত উত্তোলন -->
+    <div class="card">
+        <div class="section-title">⚡ দ্রুত উত্তোলন (Fast Withdraw)</div>
+        <div class="note-box">
+            <strong>স্বচ্ছতা নিয়ম:</strong> বিজ্ঞাপন ও টাস্ক যাচাইয়ের পর উত্তোলনের অনুরোধ গ্রহণ করা হয়। সর্বনিম্ন উত্তোলন ৫০ ৳। অ্যাড নেটওয়ার্ক বা ভেরিফিকেশনের ওপর ভিত্তি করে পেমেন্ট সময় কমবেশি হতে পারে।
+        </div>
+
+        <select id="withdraw-method" class="form-control">
+            <option value="">পেমেন্ট মাধ্যম নির্বাচন করুন</option>
+            <option value="bKash">বিকাশ (bKash)</option>
+            <option value="Nagad">নগদ (Nagad)</option>
+            <option value="Rocket">রকেট (Rocket)</option>
+        </select>
+
+        <input type="tel" id="withdraw-number" class="form-control" maxlength="11" placeholder="01XXXXXXXXX (বিকাশ/নগদ/রকেট নম্বর)">
+        <input type="number" id="withdraw-amount" class="form-control" min="50" step="1" placeholder="টাকার পরিমাণ (সর্বনিম্ন 50)">
+
+        <button id="withdrawBtn" class="btn btn-primary" style="margin-bottom: 0;" onclick="submitWithdrawal()">
+            দ্রুত উত্তোলনের অনুরোধ পাঠান
+        </button>
+        <div id="withdraw-msg" class="msg" aria-live="polite"></div>
+    </div>
+
+    <!-- উত্তোলনের হিস্ট্রি -->
+    <div class="card">
+        <div class="section-title">🕒 সাম্প্রতিক উত্তোলন</div>
+        <div id="historyList">
+            <div style="font-size: 13px; color: #94a3b8;">এখনো কোনো উত্তোলনের রেকর্ড নেই।</div>
+        </div>
+    </div>
+
+    <!-- অ্যাকাউন্ট তথ্য -->
+    <div class="card">
+        <div class="section-title">অ্যাকাউন্ট</div>
+        <div style="display:flex; justify-content:space-between; align-items:center; font-size:14px;">
+            <span id="tgName">Guest</span>
+            <span class="badge">Active • Monetag</span>
         </div>
     </div>
 
     <script>
-        // Telegram Mini App Init
-        const tg = window.Telegram.WebApp;
-        tg.ready();
-        tg.expand();
-
-        // User name set
-        if (tg.initDataUnsafe && tg.initDataUnsafe.user) {
-            const user = tg.initDataUnsafe.user;
-            document.getElementById('tgName').textContent = user.first_name + (user.last_name ? ' ' + user.last_name : '');
+        // Telegram Init
+        const tg = window.Telegram?.WebApp;
+        if (tg) {
+            tg.ready();
+            tg.expand();
+        }
+        const tgUser = tg?.initDataUnsafe?.user || null;
+        if (tgUser) {
+            document.getElementById('tgName').textContent =
+                tgUser.first_name + (tgUser.last_name ? ' ' + tgUser.last_name : '');
         }
 
-        // Balance load from localStorage
-        let balance = parseFloat(localStorage.getItem('edris_balance')) || 0;
-        const rewardPerAd = 0.50; // প্রতি বিজ্ঞাপনে কত টাকা/পয়েন্ট যোগ হবে
+        // Supabase Config (আপনার আসল URL ও anon key বসান)
+        const SUPABASE_URL = 'YOUR_SUPABASE_URL';
+        const SUPABASE_ANON_KEY = 'YOUR_SUPABASE_ANON_KEY';
+        const supabaseClient =
+            (window.supabase && SUPABASE_URL !== 'YOUR_SUPABASE_URL')
+                ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+                : null;
+
+        // কনফিগ
+        const REWARD_PER_AD = 0.50;
+        const DAILY_AD_LIMIT = 20;
+        const AD_COOLDOWN_SEC = 15;
+        const MIN_WITHDRAW = 50;
+        const CHECKIN_REWARD = 1.00;
+        const MILESTONE_REWARD = 2.00;
+
+        const todayKey = new Date().toISOString().slice(0, 10);
+
+        // স্টেট লোড
+        let state = JSON.parse(localStorage.getItem('edris_state') || 'null') || {
+            balance: 0,
+            date: todayKey,
+            adsToday: 0,
+            lastAdAt: 0,
+            lastCheckinDate: '',
+            milestoneClaimedDate: '',
+            history: []
+        };
+
+        if (state.date !== todayKey) {
+            state.date = todayKey;
+            state.adsToday = 0;
+        }
+
+        function saveState() {
+            localStorage.setItem('edris_state', JSON.stringify(state));
+        }
+
+        function setMsg(id, text, color = '#34d399') {
+            const el = document.getElementById(id);
+            el.style.color = color;
+            el.textContent = text;
+        }
+
+        function renderHistory() {
+            const box = document.getElementById('historyList');
+            if (!state.history || state.history.length === 0) {
+                box.innerHTML = '<div style="font-size: 13px; color: #94a3b8;">এখনো কোনো উত্তোলনের রেকর্ড নেই।</div>';
+                return;
+            }
+            box.innerHTML = state.history.slice(0, 5).map(item => `
+                <div class="history-item">
+                    <div>
+                        <strong>${item.method}</strong> • ${item.account_number}<br>
+                        <span style="color:#94a3b8;">${item.time}</span>
+                    </div>
+                    <div style="text-align:right;">
+                        <strong>${Number(item.amount).toFixed(2)} ৳</strong><br>
+                        <span style="color:#fbbf24;">${item.status}</span>
+                    </div>
+                </div>
+            `).join('');
+        }
 
         function updateUI() {
-            document.getElementById('balance').textContent = balance.toFixed(2);
+            document.getElementById('balance').textContent = Number(state.balance).toFixed(2);
+            document.getElementById('adCount').textContent = state.adsToday;
+            document.getElementById('milestoneProgress').textContent = Math.min(state.adsToday, 5);
+
+            const checkinBtn = document.getElementById('checkinBtn');
+            checkinBtn.disabled = (state.lastCheckinDate === todayKey);
+            checkinBtn.textContent = (state.lastCheckinDate === todayKey) ? 'নেওয়া হয়েছে' : 'নিন';
+
+            const milestoneBtn = document.getElementById('milestoneBtn');
+            const canClaimMilestone = state.adsToday >= 5 && state.milestoneClaimedDate !== todayKey;
+            milestoneBtn.disabled = !canClaimMilestone;
+            milestoneBtn.textContent = (state.milestoneClaimedDate === todayKey) ? 'সম্পন্ন' : 'দাবি করুন';
+
+            renderHistory();
         }
 
-        function showToast(msg, color = '#34d399') {
-            const toast = document.getElementById('toast');
-            toast.style.color = color;
-            toast.textContent = msg;
-            setTimeout(() => { toast.textContent = ''; }, 4000);
+        function updateCooldown() {
+            const now = Date.now();
+            const diffSec = Math.floor((now - (state.lastAdAt || 0)) / 1000);
+            const left = AD_COOLDOWN_SEC - diffSec;
+            const el = document.getElementById('cooldownText');
+            const btn = document.getElementById('watchAdBtn');
+
+            if (state.adsToday >= DAILY_AD_LIMIT) {
+                el.textContent = 'আজকের সীমা শেষ';
+                btn.disabled = true;
+                btn.textContent = 'দৈনিক বিজ্ঞাপন সীমা শেষ';
+                return;
+            }
+
+            if (left > 0) {
+                el.textContent = `${left}s অপেক্ষা`;
+                btn.disabled = true;
+            } else {
+                el.textContent = 'প্রস্তুত';
+                if (btn.textContent !== 'বিজ্ঞাপন লোড হচ্ছে...') {
+                    btn.disabled = false;
+                    btn.textContent = `▶ বিজ্ঞাপন দেখুন (+${REWARD_PER_AD.toFixed(2)} ৳)`;
+                }
+            }
         }
 
-        function refreshBalance() {
-            balance = parseFloat(localStorage.getItem('edris_balance')) || 0;
+        function refreshAll() {
             updateUI();
-            showToast('ব্যালেন্স আপডেট করা হয়েছে!');
+            updateCooldown();
+            setMsg('toast', 'ব্যালেন্স ও স্ট্যাটাস রিফ্রেশ হয়েছে।', '#34d399');
         }
 
-        // Monetag Rewarded Interstitial Function
         function watchAd() {
+            if (state.adsToday >= DAILY_AD_LIMIT) {
+                setMsg('toast', 'আজকের বিজ্ঞাপনের সীমা শেষ হয়েছে।', '#fbbf24');
+                return;
+            }
             const btn = document.getElementById('watchAdBtn');
             btn.disabled = true;
             btn.textContent = 'বিজ্ঞাপন লোড হচ্ছে...';
 
             if (typeof show_12582585 === 'function') {
                 show_12582585().then(() => {
-                    // বিজ্ঞাপন সফলভাবে দেখা শেষ হলে ব্যালেন্স যোগ হবে
-                    balance += rewardPerAd;
-                    localStorage.setItem('edris_balance', balance.toString());
+                    state.balance += REWARD_PER_AD;
+                    state.adsToday += 1;
+                    state.lastAdAt = Date.now();
+                    saveState();
                     updateUI();
-                    showToast(`অভিনন্দন! আপনি ${rewardPerAd.toFixed(2)} ৳ পেয়েছেন।`);
-                }).catch((e) => {
-                    console.error(e);
-                    showToast('বিজ্ঞাপন লোড হয়নি বা আপনি বন্ধ করে দিয়েছেন।', '#f87171');
+                    setMsg('toast', `বিজ্ঞাপন সম্পন্ন! +${REWARD_PER_AD.toFixed(2)} ৳ যোগ হয়েছে।`, '#34d399');
+                }).catch(() => {
+                    setMsg('toast', 'বিজ্ঞাপন সম্পূর্ণ হয়নি বা বন্ধ করা হয়েছে।', '#f87171');
                 }).finally(() => {
-                    btn.disabled = false;
-                    btn.textContent = '▶ বিজ্ঞাপন দেখুন';
+                    updateCooldown();
                 });
             } else {
-                showToast('Monetag SDK লোড হয়নি। একটু পর আবার চেষ্টা করুন।', '#f87171');
+                setMsg('toast', 'Monetag SDK লোড হয়নি। পরে আবার চেষ্টা করুন।', '#f87171');
+                updateCooldown();
+            }
+        }
+
+        function claimCheckin() {
+            if (state.lastCheckinDate === todayKey) return;
+            state.balance += CHECKIN_REWARD;
+            state.lastCheckinDate = todayKey;
+            saveState();
+            updateUI();
+            setMsg('toast', `চেক-ইন বোনাস +${CHECKIN_REWARD.toFixed(2)} ৳ যুক্ত হয়েছে।`, '#34d399');
+        }
+
+        function claimMilestone() {
+            if (state.adsToday < 5 || state.milestoneClaimedDate === todayKey) return;
+            state.balance += MILESTONE_REWARD;
+            state.milestoneClaimedDate = todayKey;
+            saveState();
+            updateUI();
+            setMsg('toast', `টাস্ক বোনাস +${MILESTONE_REWARD.toFixed(2)} ৳ যুক্ত হয়েছে।`, '#34d399');
+        }
+
+        async function submitWithdrawal() {
+            const method = document.getElementById('withdraw-method').value.trim();
+            const account_number = document.getElementById('withdraw-number').value.trim();
+            const amount = parseFloat(document.getElementById('withdraw-amount').value);
+            const btn = document.getElementById('withdrawBtn');
+
+            if (!method) {
+                setMsg('withdraw-msg', 'দয়া করে বিকাশ, নগদ বা রকেট নির্বাচন করুন।', '#fbbf24');
+                return;
+            }
+            if (!/^01[3-9]\d{8}$/.test(account_number)) {
+                setMsg('withdraw-msg', 'সঠিক ১১ ডিজিটের মোবাইল নম্বর দিন (যেমন: 017XXXXXXXX)।', '#fbbf24');
+                return;
+            }
+            if (isNaN(amount) || amount < MIN_WITHDRAW) {
+                setMsg('withdraw-msg', `সর্বনিম্ন উত্তোলন ${MIN_WITHDRAW} ৳।`, '#fbbf24');
+                return;
+            }
+            if (amount > state.balance) {
+                setMsg('withdraw-msg', 'আপনার ব্যালেন্স পর্যাপ্ত নয়। আগে বিজ্ঞাপন/টাস্ক সম্পন্ন করুন।', '#fbbf24');
+                return;
+            }
+
+            const oldText = btn.textContent;
+            btn.disabled = true;
+            btn.textContent = 'অনুরোধ পাঠানো হচ্ছে...';
+            setMsg('withdraw-msg', 'দ্রুত যাচাই ও সাবমিট করা হচ্ছে...', '#93c5fd');
+
+            const record = {
+                user_id: tgUser ? String(tgUser.id) : 'guest',
+                username: tgUser ? (tgUser.username || tgUser.first_name) : 'Guest',
+                method,
+                account_number,
+                amount,
+                status: 'pending'
+            };
+
+            try {
+                if (supabaseClient) {
+                    const { error } = await supabaseClient.from('withdrawals').insert([record]);
+                    if (error) {
+                        setMsg('withdraw-msg', 'সার্ভার ত্রুটি: ' + error.message, '#f87171');
+                        return;
+                    }
+                }
+
+                state.balance -= amount;
+                state.history.unshift({
+                    method,
+                    account_number,
+                    amount,
+                    status: supabaseClient ? 'Pending (DB)' : 'Pending (Local)',
+                    time: new Date().toLocaleString('bn-BD')
+                });
+                saveState();
+                updateUI();
+
+                document.getElementById('withdraw-number').value = '';
+                document.getElementById('withdraw-amount').value = '';
+                setMsg(
+                    'withdraw-msg',
+                    supabaseClient
+                        ? `উত্তোলনের অনুরোধ জমা হয়েছে (${method} - ${amount} ৳)। স্ট্যাটাস: Pending।`
+                        : `লোকাল হিস্ট্রিতে জমা হয়েছে (${method} - ${amount} ৳)। আসল পেমেন্টের জন্য Supabase যুক্ত করুন।`,
+                    '#34d399'
+                );
+            } catch (err) {
+                setMsg('withdraw-msg', 'অনুরোধ পাঠানো যায়নি: ' + (err?.message || 'সমস্যা হয়েছে'), '#f87171');
+            } finally {
                 btn.disabled = false;
-                btn.textContent = '▶ বিজ্ঞাপন দেখুন';
+                btn.textContent = oldText;
             }
         }
 
         updateUI();
+        updateCooldown();
+        setInterval(updateCooldown, 1000);
     </script>
 </body>
 </html>
-<!-- টাকা উত্তোলন ফর্ম (HTML) -->
-<div class="card">
-  <h3>💸 টাকা উত্তোলন</h3>
-  <p style="font-size: 13px; opacity: 0.8;">সর্বনিম্ন উত্তোলন: ৫০ ৳</p>
-
-  <select id="withdraw-method" style="width:100%; padding:10px; margin-bottom:10px; border-radius:8px;">
-    <option value="">পেমেন্ট মাধ্যম নির্বাচন করুন</option>
-    <option value="bKash">বিকাশ (bKash)</option>
-    <option value="Nagad">নগদ (Nagad)</option>
-    <option value="Rocket">রকেট (Rocket)</option>
-  </select>
-
-  <input type="tel" id="withdraw-number" placeholder="01XXXXXXXXX (বিকাশ/নগদ/রকেট নম্বর)" 
-         style="width:100%; padding:10px; margin-bottom:10px; border-radius:8px; box-sizing:border-box;">
-
-  <input type="number" id="withdraw-amount" placeholder="টাকার পরিমাণ (যেমন: 50)" 
-         style="width:100%; padding:10px; margin-bottom:10px; border-radius:8px; box-sizing:border-box;">
-
-  <button onclick="submitWithdrawal()" style="width:100%; padding:12px; background:#00b894; color:#fff; border:none; border-radius:8px; font-weight:bold;">
-    উত্তোলনের অনুরোধ পাঠান
-  </button>
-  <p id="withdraw-msg" style="margin-top:8px; font-size:13px;"></p>
-</div>
-
-<!-- JavaScript কোড -->
-<script>
-  async function submitWithdrawal() {
-    const method = document.getElementById('withdraw-method').value;
-    const account_number = document.getElementById('withdraw-number').value.trim();
-    const amount = parseFloat(document.getElementById('withdraw-amount').value);
-    const msg = document.getElementById('withdraw-msg');
-
-    // সাধারণ যাচাই
-    if (!method) {
-      msg.style.color = '#ff7675';
-      msg.innerText = 'দয়া করে পেমেন্ট মাধ্যম (বিকাশ/নগদ/রকেট) নির্বাচন করুন।';
-      return;
-    }
-    if (!/^01[3-9]\d{8}$/.test(account_number)) {
-      msg.style.color = '#ff7675';
-      msg.innerText = 'সঠিক ১১ ডিজিটের মোবাইল নম্বর দিন (যেমন: 017XXXXXXXX)।';
-      return;
-    }
-    if (isNaN(amount) || amount < 50) {
-      msg.style.color = '#ff7675';
-      msg.innerText = 'সর্বনিম্ন ৫০ ৳ উত্তোলন করা যাবে।';
-      return;
-    }
-
-    // টেলিগ্রাম ইউজার তথ্য নেওয়া
-    const tgUser = window.Telegram?.WebApp?.initDataUnsafe?.user;
-    const user_id = tgUser ? tgUser.id : 0;
-    const username = tgUser ? (tgUser.username || tgUser.first_name) : 'Unknown';
-
-    msg.style.color = '#ffeaa7';
-    msg.innerText = 'অনুরোধ পাঠানো হচ্ছে...';
-
-    // Supabase-এর withdrawals টেবিলে ডাটা সেভ করা
-    // (আপনার ফাইলে Supabase ক্লায়েন্টের নাম 'supabase' বা 'db' যা আছে সেটি ব্যবহার করবেন)
-    const { data, error } = await supabaseClient
-      .from('withdrawals')
-      .insert([{
-        user_id: user_id,
-        username: username,
-        method: method,
-        account_number: account_number,
-        amount: amount,
-        status: 'pending'
-      }]);
-    if (error) {
-      msg.style.color = '#ff7675';
-      msg.innerText = 'সমস্যা হয়েছে: ' + error.message;
-    } else {
-      msg.style.color = '#55efc4';
-      msg.innerText = 'সফল হয়েছে! আপনার উত্তোলনের অনুরোধ জমা হয়েছে।';
-      const numEl = document.getElementById('withdraw-number');
-      const amtEl = document.getElementById('withdraw-amount');
-      if (numEl) numEl.value = '';
-      if (amtEl) amtEl.value = '';
-    }
-  } catch (err) {
-    msg.style.color = '#ff7675';
-    msg.innerText = 'অনুরোধ পাঠানো যায়নি: ' + (err?.message || 'অজানা সমস্যা');
-  } finally {
-    if (btn) {
-      btn.disabled = false;
-      btn.innerText = oldText || 'উত্তোলনের অনুরোধ পাঠান';
-    }
-  }
-}
-</script>
-</body>
-</html>
-<div id="withdrawStatus" style="margin-top:10px;font-size:14px;line-height:1.5;"></div>
-
-<script>
-(function () {
-  const MIN_WITHDRAW = 50;
-
-  function setStatus(text, color = "#e5e7eb") {
-    const el = document.getElementById("withdrawStatus");
-    if (!el) return;
-    el.style.color = color;
-    el.textContent = text;
-  }
-
-  function handleWithdrawClick(e) {
-    if (e) e.preventDefault();
-
-    const methodEl = document.getElementById("withdrawMethod") || document.querySelector("select");
-    const accountEl = document.getElementById("withdrawAccount") || document.querySelector('input[type="tel"], input[type="text"]');
-    const amountEl = document.getElementById("withdrawAmount") || document.querySelector('input[type="number"]');
-    const btn = document.getElementById("withdrawBtn") || (e && e.currentTarget);
-
-    const method = methodEl ? methodEl.value.trim() : "";
-    const account = accountEl ? accountEl.value.trim() : "";
-    const amount = Number(amountEl ? amountEl.value : 0);
-
-    // সাথে সাথে ভ্যালিডেশন জবাব
-    if (!method) {
-      setStatus("আগে পেমেন্ট মাধ্যম (বিকাশ/নগদ/রকেট) নির্বাচন করুন।", "#fbbf24");
-      return;
-    }
-    if (!/^01\d{9}$/.test(account)) {
-      setStatus("সঠিক ১১ ডিজিটের মোবাইল নম্বর দিন (যেমন: 01XXXXXXXXX)।", "#fbbf24");
-      return;
-    }
-    if (!amount || amount < MIN_WITHDRAW) {
-      setStatus(`সর্বনিম্ন উত্তোলন ${MIN_WITHDRAW} টাকা।`, "#fbbf24");
-      return;
-    }
-
-    // সাথে সাথে প্রসেসিং জবাব
-    setStatus("আপনার উত্তোলনের অনুরোধ পাঠানো হচ্ছে, অনুগ্রহ করে অপেক্ষা করুন...", "#93c5fd");
-    if (btn) btn.disabled = true;
-
-    const tg = window.Telegram && window.Telegram.WebApp;
-    const tgUser = tg && tg.initDataUnsafe ? tg.initDataUnsafe.user : null;
-
-    const payload = {
-      user_id: tgUser ? String(tgUser.id) : "guest",
-      username: tgUser ? (tgUser.username || tgUser.first_name || "Telegram User") : "Guest",
-      method,
-      account_number: account,
-      amount,
-      status: "pending"
-    };
-
-    const client = window.supabaseClient || window.supabase;
-    if (!client || typeof client.from !== "function") {
-      setStatus("সার্ভার সংযোগ পাওয়া যায়নি। পেজ রিফ্রেশ করে আবার চেষ্টা করুন।", "#f87171");
-      if (btn) btn.disabled = false;
-      return;
-    }
-
-    client
-      .from("withdrawals")
-      .insert([payload])
-      .then(({ error }) => {
-        if (error) {
-          setStatus(`উত্তোলন পাঠানো যায়নি: ${error.message}`, "#f87171");
-        } else {
-          setStatus(
-            `উত্তোলনের অনুরোধ গ্রহণ করা হয়েছে (${method} - ${amount} ৳)। স্ট্যাটাস: Pending।`,
-            "#34d399"
-          );
-          if (amountEl) amountEl.value = "";
-        }
-      })
-      .catch(() => {
-        setStatus("নেটওয়ার্ক সমস্যা হয়েছে। কিছুক্ষণ পর আবার চেষ্টা করুন।", "#f87171");
-      })
-      .finally(() => {
-        if (btn) btn.disabled = false;
-      });
-  }
-
-  document.addEventListener("DOMContentLoaded", function () {
-    const btn = document.getElementById("withdrawBtn");
-    if (btn) {
-      btn.addEventListener("click", handleWithdrawClick);
-    }
-    const form = document.getElementById("withdrawForm");
-    if (form) {
-      form.addEventListener("submit", handleWithdrawClick);
-    }
-  });
-})();
-</script>
-<div id="withdrawBox">
-  <select id="withdrawMethod">
-    <option value="">পেমেন্ট মাধ্যম নির্বাচন করুন</option>
-    <option value="bkash">বিকাশ</option>
-    <option value="nagad">নগদ</option>
-    <option value="rocket">রকেট</option>
-  </select>
-
-  <input id="withdrawAccount" type="tel" maxlength="11" placeholder="01XXXXXXXXX" />
-  <input id="withdrawAmount" type="number" min="50" placeholder="টাকার পরিমাণ (সর্বনিম্ন 50)" />
-
-  <button id="withdrawBtn" type="button">উত্তোলনের অনুরোধ পাঠান</button>
-  <p id="withdrawStatus" aria-live="polite"></p>
-</div>
